@@ -1,0 +1,15 @@
+{
+  "folders": [
+    {
+      "name": "🧠 ADHDerz (root)",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.eol": "\n",
+    "editor.formatOnSave": false
+  },
+  "extensions": {
+    "recommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
+  }
+}
