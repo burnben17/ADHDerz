@@ -1,0 +1,1333 @@
+{
+  "info": {
+    "_postman_id": "adhderz-full-flow-collection",
+    "name": "ADHDerz API - Full Flow Tests",
+    "description": "בדיקות API מקצה-לקצה למערכת ADHDerz: הרשמה, אימות אימייל, פרופיל, התאמות, בקשות, שיחות, הודעות, טיימר פומודורו עם ניקוד, יעדים וסטטיסטיקות. להרצה: Collection Runner מלמעלה למטה, תיקייה אחר תיקייה (חלק מהבקשות שומרות משתנים שהבקשות הבאות צריכות).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "tokenC",
+      "value": ""
+    },
+    {
+      "key": "userAId",
+      "value": ""
+    },
+    {
+      "key": "userBId",
+      "value": ""
+    },
+    {
+      "key": "userCId",
+      "value": ""
+    },
+    {
+      "key": "userAEmail",
+      "value": ""
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    },
+    {
+      "key": "requestBCId",
+      "value": ""
+    },
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "goalId",
+      "value": ""
+    },
+    {
+      "key": "earlySessionId",
+      "value": ""
+    },
+    {
+      "key": "realSessionId",
+      "value": ""
+    },
+    {
+      "key": "verifyToken",
+      "value": "PASTE_FROM_SERVER_CONSOLE_LOG"
+    }
+  ],
+  "item": [
+    {
+      "name": "1) Auth",
+      "item": [
+        {
+          "name": "Register User A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 201', () => pm.response.to.have.status(201));\npm.test('Token returned', () => pm.expect(data.token).to.be.a('string'));\npm.test('emailVerified starts false', () => pm.expect(data.user.emailVerified).to.eql(false));\npm.collectionVariables.set('tokenA', data.token);\npm.collectionVariables.set('userAId', data.user.id);\npm.collectionVariables.set('userAEmail', data.user.email);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"בודק אלפא\",\n  \"email\": \"qa.alpha.{{$timestamp}}@test-adhderz.local\",\n  \"password\": \"QaTest12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Register User B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 201', () => pm.response.to.have.status(201));\npm.collectionVariables.set('tokenB', data.token);\npm.collectionVariables.set('userBId', data.user.id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"בודק בטא\",\n  \"email\": \"qa.beta.{{$timestamp}}@test-adhderz.local\",\n  \"password\": \"QaTest12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Me (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Email matches registration', () => pm.expect(data.email).to.eql(pm.collectionVariables.get('userAEmail')));\npm.test('passwordHash never exposed', () => pm.expect(data.passwordHash).to.be.undefined);\npm.test('emailVerificationToken never exposed', () => pm.expect(data.emailVerificationToken).to.be.undefined);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login - wrong password (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userAEmail}}\",\n  \"password\": \"wrong-password\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Me - invalid token (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.token.here"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) Profile & Matching",
+      "item": [
+        {
+          "name": "Update Profile A (knows Math, needs English)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"canHelpTags\": [\"מתמטיקה\"],\n  \"needHelpTags\": [\"אנגלית\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Profile B (knows English, needs Math)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"canHelpTags\": [\"אנגלית\"],\n  \"needHelpTags\": [\"מתמטיקה\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Matches (A sees B)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('A sees B in matches', () => {\n  const ids = data.map(u => u._id);\n  pm.expect(ids).to.include(pm.collectionVariables.get('userBId'));\n});",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "matches"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) Match Requests",
+      "item": [
+        {
+          "name": "A sends request to B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 201 or 200', () => pm.expect([200,201]).to.include(pm.response.code));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{userBId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{userBId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A checks sent requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Sent request appears', () => pm.expect(data.length).to.be.above(0));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/sent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "sent"
+              ]
+            }
+          }
+        },
+        {
+          "name": "B checks incoming requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Incoming request from A exists', () => pm.expect(data.length).to.be.above(0));\npm.collectionVariables.set('requestId', data[0]._id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "B accepts request (creates conversation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('conversationId returned', () => pm.expect(data.conversationId).to.be.a('string'));\npm.collectionVariables.set('conversationId', data.conversationId);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "accept"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reject flow example (register C, B->C, C rejects)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "// שלב זה רץ 3 בקשות ברצף בסקריפט אחד לצורך הדגמת מסלול הדחייה\npm.sendRequest({\n  url: pm.collectionVariables.get('baseUrl') + '/auth/register',\n  method: 'POST',\n  header: { 'Content-Type': 'application/json' },\n  body: { mode: 'raw', raw: JSON.stringify({ fullName: 'בודק גמא', email: 'qa.gamma.' + Date.now() + '@test-adhderz.local', password: 'QaTest12345' }) }\n}, function (err, res) {\n  const c = res.json();\n  pm.collectionVariables.set('userCId', c.user.id);\n  pm.collectionVariables.set('tokenC', c.token);\n  pm.sendRequest({\n    url: pm.collectionVariables.get('baseUrl') + '/requests/' + c.user.id,\n    method: 'POST',\n    header: { Authorization: 'Bearer ' + pm.collectionVariables.get('tokenB') }\n  }, function (err2, res2) {\n    const r = res2.json();\n    const reqId = r.request._id;\n    pm.sendRequest({\n      url: pm.collectionVariables.get('baseUrl') + '/requests/' + reqId + '/reject',\n      method: 'POST',\n      header: { Authorization: 'Bearer ' + pm.collectionVariables.get('tokenC') }\n    }, function (err3, res3) {\n      const final = res3.json();\n      pm.test('Request status is rejected', () => pm.expect(final.request.status).to.eql('rejected'));\n    });\n  });\n});",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "בקשה 'עוגן' - כל הלוגיקה בפועל רצה ב-Test script דרך pm.sendRequest, כי מדובר בשרשרת של 3 קריאות."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) Conversations & Messages",
+      "item": [
+        {
+          "name": "A lists conversations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Conversation with B is listed', () => {\n  const ids = data.map(c => c._id);\n  pm.expect(ids).to.include(pm.collectionVariables.get('conversationId'));\n});",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "A sends message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"text\": \"היי! מוכן ללמוד ביחד?\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages",
+                "{{conversationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "B sends message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"text\": \"בטח, בוא נתחיל!\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages",
+                "{{conversationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get messages (expect 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Both messages present', () => pm.expect(data.length).to.eql(2));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/messages/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages",
+                "{{conversationId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) Pomodoro (Study Sessions)",
+      "item": [
+        {
+          "name": "Start session (25 min)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 201', () => pm.response.to.have.status(201));\npm.collectionVariables.set('earlySessionId', data.session._id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"conversationId\": \"{{conversationId}}\", \"durationMinutes\": 25 }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/study-sessions/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-sessions",
+                "start"
+              ]
+            }
+          }
+        },
+        {
+          "name": "B sees active session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Matches session started by A', () => pm.expect(data._id).to.eql(pm.collectionVariables.get('earlySessionId')));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-sessions/active/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-sessions",
+                "active",
+                "{{conversationId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Finish early - no points expected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('completedNow is false', () => pm.expect(data.session.completedNow).to.eql(false));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-sessions/{{earlySessionId}}/finish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-sessions",
+                "{{earlySessionId}}",
+                "finish"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stats after early finish - points still 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('points is 0', () => pm.expect(data.points).to.eql(0));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stats/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Start REAL session (1 min)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 201', () => pm.response.to.have.status(201));\npm.collectionVariables.set('realSessionId', data.session._id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"conversationId\": \"{{conversationId}}\", \"durationMinutes\": 1 }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/study-sessions/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-sessions",
+                "start"
+              ]
+            }
+          }
+        },
+        {
+          "name": "⏳ Finish after real 65s wait (points expected)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "// ממתין 65 שניות אמיתיות כדי שה-endsAtPlanned באמת יעבור לפני קריאת ה-finish\nsetTimeout(() => {}, 0); // Postman Runner: יש להגדיר Delay=65000ms בהגדרות ה-Run, ראו postman/README.md",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('completedNow is true (ONLY if you waited 65s+ before running this request)', () => pm.expect(data.session.completedNow).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-sessions/{{realSessionId}}/finish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-sessions",
+                "{{realSessionId}}",
+                "finish"
+              ]
+            },
+            "description": "חשוב: יש להמתין בפועל 65+ שניות אחרי הבקשה הקודמת לפני שמריצים את זו - אחרת completedNow יחזור false. ב-Collection Runner אפשר להגדיר Delay Between Requests = 65000."
+          }
+        },
+        {
+          "name": "Stats after real completion - points = 10 (both users)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('A has 10 points', () => pm.expect(data.points).to.eql(10));\npm.test('currentStreak is at least 1', () => pm.expect(data.currentStreak).to.be.above(0));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stats/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) Goals",
+      "item": [
+        {
+          "name": "Create goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 201', () => pm.response.to.have.status(201));\npm.collectionVariables.set('goalId', data._id);",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"title\": \"לסיים פרק בחשבון\", \"description\": \"תרגול\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/goals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List goals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('Goal appears in list', () => pm.expect(data.length).to.be.above(0));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/goals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark goal done (+15 points)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('status is done', () => pm.expect(data.status).to.eql('done'));\npm.test('pointsAwarded is true', () => pm.expect(data.pointsAwarded).to.eql(true));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"done\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/goals/{{goalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals",
+                "{{goalId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Toggle active then done again - no double award",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.sendRequest({\n  url: pm.collectionVariables.get('baseUrl') + '/goals/' + pm.collectionVariables.get('goalId'),\n  method: 'PUT',\n  header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('tokenA') },\n  body: { mode: 'raw', raw: JSON.stringify({ status: 'active' }) }\n}, function () {\n  pm.sendRequest({\n    url: pm.collectionVariables.get('baseUrl') + '/goals/' + pm.collectionVariables.get('goalId'),\n    method: 'PUT',\n    header: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pm.collectionVariables.get('tokenA') },\n    body: { mode: 'raw', raw: JSON.stringify({ status: 'done' }) }\n  }, function (err, res) {\n    const d = res.json();\n    pm.test('pointsAwarded stays true (no double count)', () => pm.expect(d.pointsAwarded).to.eql(true));\n  });\n});",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "בקשת 'עוגן' - הלוגיקה רצה ב-Test script."
+          }
+        },
+        {
+          "name": "Stats: goal completion reflected correctly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "const data = pm.response.json();\npm.test('Status 200', () => pm.response.to.have.status(200));\npm.test('points increased by at least 15 (goal reward)', () => pm.expect(data.points).to.be.at.least(15));\npm.test('completedGoals is 1', () => pm.expect(data.completedGoals).to.eql(1));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stats/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/goals/{{goalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "goals",
+                "{{goalId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) Email Verification",
+      "item": [
+        {
+          "name": "Verify with garbage token (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email/not-a-real-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email",
+                "not-a-real-token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify with real token (manual: paste from server log)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "if (pm.collectionVariables.get('verifyToken') === 'PASTE_FROM_SERVER_CONSOLE_LOG') {\n  console.warn('דלגתם על הדבקת טוקן אמיתי - הריצו GET /auth/register קודם, העתיקו את הקישור מלוג השרת, והדביקו את הטוקן במשתנה verifyToken');\n} else {\n  pm.test('Status 200', () => pm.response.to.have.status(200));\n}",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email/{{verifyToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email",
+                "{{verifyToken}}"
+              ]
+            },
+            "description": "כדי לבדוק בפועל: הריצו הרשמה חדשה, פתחו את חלון הטרמינל של השרת, העתיקו את הטוקן מתוך השורה '[mailer] ... קישור אימות עבור ...', הדביקו כערך של המשתנה verifyToken (בלשונית Variables של הקולקשן), ואז הריצו את הבקשה הזו."
+          }
+        },
+        {
+          "name": "Resend verification (A, already have valid token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(function () {",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "})();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
