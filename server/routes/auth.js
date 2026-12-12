@@ -7,6 +7,8 @@ const Request = require('../models/request');
 const auth = require('../middleware/auth');
 const { sendVerificationEmail } = require('../utils/mailer');
 const { todayStr } = require('../utils/rewards');
+const { saveImageFromDataUrl, deleteImageByUrl, MediaError } = require('../utils/media');
+const { cleanStudyTimes } = require('../utils/studyTimes');
 
 const router = express.Router();
 
@@ -185,25 +187,45 @@ router.get('/me', auth, async (req, res) => {
   res.json(user);
 });
 
+// PUT /auth/profile - עדכון הפרופיל. כל שדה אופציונלי: מה שלא נשלח לא משתנה.
+// avatar / cover: data URL של תמונה חדשה, או null כדי להסיר את התמונה הקיימת.
 router.put('/profile', auth, async (req, res) => {
   try {
-    const { canHelpTags, needHelpTags } = req.body;
+    const user = await User.findById(req.userId).select('-passwordHash');
+    if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const user = await User.findByIdAndUpdate(
-      req.userId,
-      { canHelpTags, needHelpTags },
-      { new: true }
-    ).select('-passwordHash');
+    const { canHelpTags, needHelpTags, bio, studyTimes, avatar, cover } = req.body;
+
+    if (Array.isArray(canHelpTags)) user.canHelpTags = canHelpTags;
+    if (Array.isArray(needHelpTags)) user.needHelpTags = needHelpTags;
+    if (typeof bio === 'string') user.bio = bio.trim().slice(0, 300);
+    if (studyTimes !== undefined) user.studyTimes = cleanStudyTimes(studyTimes);
+
+    // תמונות: שומרים את החדשה קודם, ורק אחרי שהמשתמש נשמר מוחקים את הישנה
+    const oldImages = [];
+    for (const [field, value, kind] of [['avatarUrl', avatar, 'avatar'], ['coverUrl', cover, 'cover']]) {
+      if (value === undefined) continue;
+      if (user[field]) oldImages.push(user[field]);
+      user[field] = value ? await saveImageFromDataUrl(value, user._id, kind) : '';
+    }
+
+    await user.save();
+    await Promise.all(oldImages.map((url) => deleteImageByUrl(url, user._id)));
 
     res.json(user);
   } catch (err) {
+    if (err instanceof MediaError) return res.status(400).json({ message: err.message });
+    if (err.name === 'ValidationError') return res.status(400).json({ message: 'נתוני הפרופיל לא תקינים' });
+    console.error(err);
     res.status(500).json({ message: 'Server error' });
   }
 });
 
+// GET /auth/matches - שידוך: חייבת להיות התאמה הדדית בתחומים (הוא יודע מה שאני צריכה, ואני יודעת מה שהוא צריך).
+// בתוך ההתאמות, מי שיש לו גם שעות למידה משותפות איתי מופיע ראשון.
 router.get('/matches', auth, async (req, res) => {
   try {
-    const me = await User.findById(req.userId).select('canHelpTags needHelpTags');
+    const me = await User.findById(req.userId).select('canHelpTags needHelpTags studyTimes');
     if (!me) return res.status(404).json({ message: 'User not found' });
 
     const canHelp = me.canHelpTags || [];
@@ -233,9 +255,27 @@ router.get('/matches', auth, async (req, res) => {
 
 
       needHelpTags: { $in: canHelp },
-    }).select('_id fullName email canHelpTags needHelpTags');
+    })
+      .select('_id fullName email canHelpTags needHelpTags studyTimes bio avatarUrl points')
+      .lean();
 
-    res.json(matches);
+    const myTimes = me.studyTimes || [];
+    const ranked = matches
+      .map((m) => {
+        const theyHelpMe = (m.canHelpTags || []).filter((t) => needHelp.includes(t));
+        const iHelpThem = (m.needHelpTags || []).filter((t) => canHelp.includes(t));
+        const sharedStudyTimes = (m.studyTimes || []).filter((t) => myTimes.includes(t));
+        return {
+          ...m,
+          sharedSubjects: [...new Set([...theyHelpMe, ...iHelpThem])],
+          sharedStudyTimes,
+          // שעות משותפות שוקלות יותר: שותפ/ה שלא יכול/ה ללמוד באותן שעות כמעט לא שימושי/ת
+          matchScore: sharedStudyTimes.length * 3 + theyHelpMe.length + iHelpThem.length,
+        };
+      })
+      .sort((a, b) => b.matchScore - a.matchScore);
+
+    res.json(ranked);
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error' });

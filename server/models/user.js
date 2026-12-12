@@ -9,6 +9,13 @@ const UserSchema = new mongoose.Schema(
     canHelpTags: [{ type: String, trim: true }],
     needHelpTags: [{ type: String, trim: true }],
 
+    // פרופיל אישי
+    bio: { type: String, default: '', trim: true, maxlength: 300 },
+    avatarUrl: { type: String, default: '' }, // /media/:id
+    coverUrl: { type: String, default: '' },  // /media/:id
+    // חלונות הזמן שבהם נוח למשתמש ללמוד - משמשים גם בשידוך
+    studyTimes: [{ type: String, enum: ['morning', 'noon', 'afternoon', 'evening', 'night'] }],
+
     emailVerified: { type: Boolean, default: false },
     emailVerificationToken: { type: String, default: null, select: false },
     emailVerificationExpires: { type: Date, default: null, select: false },

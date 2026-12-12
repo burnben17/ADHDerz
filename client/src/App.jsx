@@ -15,6 +15,8 @@ import ConversationsPage from './pages/ConversationsPage.jsx';
 import ChatPage from './pages/ChatPage.jsx';
 import GoalsPage from './pages/GoalsPage.jsx';
 import StatsPage from './pages/StatsPage.jsx';
+import FeedPage from './pages/FeedPage.jsx';
+import UserProfilePage from './pages/UserProfilePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
@@ -37,6 +39,8 @@ export default function App() {
         <Route path="/conversations/:id" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
         <Route path="/goals" element={<ProtectedRoute><GoalsPage /></ProtectedRoute>} />
         <Route path="/stats" element={<ProtectedRoute><StatsPage /></ProtectedRoute>} />
+        <Route path="/feed" element={<ProtectedRoute><FeedPage /></ProtectedRoute>} />
+        <Route path="/users/:id" element={<ProtectedRoute><UserProfilePage /></ProtectedRoute>} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

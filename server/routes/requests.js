@@ -83,18 +83,12 @@ router.post('/:id/accept', auth, requireVerified, async (req, res) => {
     if (request.status !== 'pending')
       return res.status(400).json({ message: `Request already ${request.status}` });
 
+    // קודם יוצרים (או מוצאים) את השיחה, ורק אחרי שהצליח מסמנים את הבקשה כמאושרת -
+    // כך שאם משהו נכשל הבקשה לא "נעלמת" בלי שנוצרה שיחה
+    const conversation = await Conversation.findOrCreateForPair(request.fromUserId, request.toUserId);
+
     request.status = 'accepted';
     await request.save();
-
-    const a = String(request.fromUserId);
-    const b = String(request.toUserId);
-    const participants = [a, b].sort();
-
-    let conversation = await Conversation.findOne({ participants });
-
-    if (!conversation) {
-      conversation = await Conversation.create({ participants });
-    }
 
     return res.json({
       message: 'Request accepted',

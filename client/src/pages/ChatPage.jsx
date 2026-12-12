@@ -13,11 +13,25 @@ export default function ChatPage() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const bottomRef = useRef(null);
+  const chatRef = useRef(null);
+  // האם לגלול לסוף בפעם הבאה שההודעות משתנות (בטעינה הראשונה ואחרי שליחה)
+  const forceScrollRef = useRef(true);
 
   async function load() {
     const res = await api.get(`/messages/${id}`);
-    setMessages(res.data);
+    // הרענון רץ כל 4 שניות - מעדכנים רק אם באמת הגיעה הודעה חדשה,
+    // כדי לא לרנדר ולגלול סתם
+    setMessages((prev) => {
+      const next = res.data;
+      if (
+        prev &&
+        prev.length === next.length &&
+        prev[prev.length - 1]?._id === next[next.length - 1]?._id
+      ) {
+        return prev;
+      }
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -28,7 +42,19 @@ export default function ChatPage() {
   }, [id]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    forceScrollRef.current = true;
+  }, [id]);
+
+  // גוללים רק בתוך חלון הצ'אט (לא את כל הדף!), ורק אם המשתמש/ת כבר היה/תה בסוף הצ'אט,
+  // או בטעינה הראשונה / אחרי ששלחת הודעה. ככה אפשר לגלול בדף ובהיסטוריה בלי קפיצות.
+  useEffect(() => {
+    const box = chatRef.current;
+    if (!box || !messages) return;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    if (forceScrollRef.current || nearBottom) {
+      box.scrollTop = box.scrollHeight;
+      forceScrollRef.current = false;
+    }
   }, [messages]);
 
   async function handleSend(e) {
@@ -40,6 +66,7 @@ export default function ChatPage() {
     try {
       await api.post(`/messages/${id}`, { text: clean });
       setText('');
+      forceScrollRef.current = true;
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'שליחת ההודעה נכשלה. נסה/י שוב.');
@@ -65,7 +92,7 @@ export default function ChatPage() {
         {!messages ? (
           <Loader />
         ) : (
-          <div className="chat-window">
+          <div className="chat-window" ref={chatRef}>
             {messages.length === 0 && (
               <div className="empty-state">
                 <span className="emoji">👋</span>
@@ -80,7 +107,6 @@ export default function ChatPage() {
                 </span>
               </div>
             ))}
-            <div ref={bottomRef} />
           </div>
         )}
 

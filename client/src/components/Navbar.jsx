@@ -5,6 +5,7 @@ import api from '../api/client.js';
 
 const LINKS = [
   { to: '/', label: 'בית', end: true },
+  { to: '/feed', label: 'פיד' },
   { to: '/matches', label: 'התאמות' },
   { to: '/requests', label: 'בקשות' },
   { to: '/conversations', label: 'שיחות' },

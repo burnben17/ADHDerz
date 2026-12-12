@@ -13,10 +13,15 @@ const messagesRoutes = require('./routes/messages');
 const goalsRoutes = require('./routes/goals');
 const studySessionsRoutes = require('./routes/studySessions');
 const statsRoutes = require('./routes/stats');
+const postsRoutes = require('./routes/posts');
+const mediaRoutes = require('./routes/media');
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+// התמונות (פרופיל, רקע, פוסטים) נשלחות כ-data URL בתוך ה-JSON, ולכן המגבלה גבוהה מברירת המחדל
+app.use(express.json({ limit: '6mb' }));
+app.use('/posts', postsRoutes);
+app.use('/media', mediaRoutes);
 app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/requests', requestRoutes);
@@ -37,6 +42,12 @@ async function start() {
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB Atlas');
     console.log("DB NAME:", mongoose.connection.name);
+
+    try {
+      await require('./utils/fixConversations').fixConversations();
+    } catch (err) {
+      console.error('fixConversations failed:', err.message);
+    }
 
 
     const port = process.env.PORT || 5000;

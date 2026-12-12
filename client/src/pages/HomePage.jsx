@@ -4,12 +4,13 @@ import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const TILES = [
+  { to: '/feed', emoji: '📣', title: 'פיד', desc: 'שתפ/י הישגים ופרגנ/י לאחרים' },
   { to: '/matches', emoji: '🤝', title: 'התאמות', desc: 'מצא/י שותפ/ה ללמידה משותפת' },
   { to: '/requests', emoji: '📨', title: 'בקשות', desc: 'אשר/י או דחה/י בקשות התאמה' },
   { to: '/conversations', emoji: '💬', title: 'שיחות', desc: 'שיחה וטיימר פומודורו משותף' },
   { to: '/goals', emoji: '🎯', title: 'יעדים', desc: 'נהל/י יעדי למידה אישיים' },
   { to: '/stats', emoji: '📊', title: 'סטטיסטיקות', desc: 'נקודות, רצפים והתקדמות' },
-  { to: '/profile', emoji: '⚙️', title: 'פרופיל', desc: 'עדכ/ני תחומי עזרה ולמידה' },
+  { to: '/profile', emoji: '⚙️', title: 'פרופיל', desc: 'תמונה, ביו, שעות למידה ותחומים' },
 ];
 
 export default function HomePage() {

@@ -31,6 +31,11 @@ export function AuthProvider({ children }) {
     sessionStorage.setItem('token', token);
     sessionStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
+    // תשובת ההתחברות מכילה רק פרטים בסיסיים; משלימים ברקע את שאר הפרופיל (תמונה, שעות למידה...)
+    api
+      .get('/auth/me')
+      .then((res) => setUser((prev) => ({ ...prev, ...res.data, id: res.data._id })))
+      .catch(() => {});
   }
 
   async function login(email, password) {
