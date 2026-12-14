@@ -2,7 +2,7 @@
 const User = require('../models/user');
 const UserStats = require('../models/userStats');
 const { sendStreakReminderEmail } = require('../utils/mailer');
-const { todayStr } = require('../utils/rewards');
+const { todayStr, activeStreak } = require('../utils/rewards');
 
 async function runStreakReminderCheck() {
   const today = todayStr();
@@ -19,7 +19,7 @@ async function runStreakReminderCheck() {
     const result = await sendStreakReminderEmail({
       to: user.email,
       fullName: user.fullName,
-      streak: stats.currentStreak,
+      streak: activeStreak(stats),
     });
 
     stats.lastReminderSentDate = today;

@@ -5,6 +5,7 @@ const auth = require('../middleware/auth');
 const User = require('../models/user');
 const UserStats = require('../models/userStats');
 const Post = require('../models/post');
+const { activeStreak } = require('../utils/rewards');
 
 // השדות שמותר לראות בפרופיל של משתמש אחר
 const PUBLIC_FIELDS =
@@ -17,13 +18,13 @@ router.get('/:id', auth, async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const [stats, postsCount] = await Promise.all([
-      UserStats.findOne({ userId: user._id }).select('currentStreak bestStreak').lean(),
+      UserStats.findOne({ userId: user._id }).select('currentStreak bestStreak lastActiveDate').lean(),
       Post.countDocuments({ authorId: user._id }),
     ]);
 
     res.json({
       ...user,
-      currentStreak: stats?.currentStreak ?? 0,
+      currentStreak: activeStreak(stats),
       bestStreak: stats?.bestStreak ?? 0,
       postsCount,
     });

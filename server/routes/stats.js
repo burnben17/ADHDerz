@@ -4,6 +4,7 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const User = require('../models/user');
 const UserStats = require('../models/userStats');
+const { activeStreak } = require('../utils/rewards');
 
 router.get('/me', auth, async (req, res) => {
   try {
@@ -23,7 +24,7 @@ router.get('/me', auth, async (req, res) => {
       pointsBalance: stats ? stats.pointsBalance : 0,
       pomodoroCompletedCount: stats ? stats.pomodoroCompletedCount : 0,
       goalsCompletedCount: stats ? stats.goalsCompletedCount : 0,
-      currentStreak: stats ? stats.currentStreak : 0,
+      currentStreak: activeStreak(stats),
       bestStreak: stats ? stats.bestStreak : 0,
       lastActiveDate: stats ? stats.lastActiveDate : '',
     });

@@ -23,13 +23,20 @@ export function categoryOf(key) {
 }
 
 export function timeAgo(date) {
-  const seconds = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
+  const then = new Date(date);
+  const now = new Date();
+  const seconds = Math.max(0, Math.floor((now - then) / 1000));
   if (seconds < 60) return 'עכשיו';
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return minutes === 1 ? 'לפני דקה' : `לפני ${minutes} דקות`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours === 1 ? 'לפני שעה' : `לפני ${hours} שעות`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return days === 1 ? 'אתמול' : `לפני ${days} ימים`;
-  return new Date(date).toLocaleDateString('he-IL');
+  // ימים נספרים לפי לוח השנה, לא לפי בלוקים של 24 שעות
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(then).setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 0) {
+    const hours = Math.floor(minutes / 60);
+    return hours === 1 ? 'לפני שעה' : `לפני ${hours} שעות`;
+  }
+  if (days === 1) return 'אתמול';
+  if (days === 2) return 'לפני יומיים';
+  if (days < 7) return `לפני ${days} ימים`;
+  return then.toLocaleDateString('he-IL');
 }

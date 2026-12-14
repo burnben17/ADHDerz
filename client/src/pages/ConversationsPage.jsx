@@ -7,11 +7,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 export default function ConversationsPage() {
   const { user } = useAuth();
   const [conversations, setConversations] = useState(null);
-  const [streak, setStreak] = useState(null);
 
   useEffect(() => {
     api.get('/conversations').then((res) => setConversations(res.data));
-    api.get('/stats/me').then((res) => setStreak(res.data.currentStreak ?? 0)).catch(() => {});
   }, []);
 
   if (!conversations) return <Loader />;
@@ -20,15 +18,8 @@ export default function ConversationsPage() {
     <div className="container">
       <div className="page-header">
         <h1>שיחות</h1>
-        <p>כל השיחות שנפתחו לך לאחר אישור התאמה.</p>
+        <p>כל השיחות שנפתחו לך לאחר אישור התאמה. 🔥 סופר ימים ברצף שבהם שניכם כתבתם.</p>
       </div>
-
-      {!!streak && streak > 0 && (
-        <div className="streak-badge">
-          <span className="flame">🔥</span>
-          {streak} {streak === 1 ? 'יום' : 'ימים'} ברצף של פעילות
-        </div>
-      )}
 
       {conversations.length === 0 ? (
         <div className="card empty-state">
@@ -45,6 +36,13 @@ export default function ConversationsPage() {
                 <div>
                   <h3 style={{ marginBottom: 4 }}>{other?.fullName || 'שיחה'}</h3>
                   <p className="muted">{other?.email}</p>
+                  {c.streak > 0 && (
+                    <div className="streak-badge">
+                      <span className="flame">🔥</span>
+                      {c.streak} {c.streak === 1 ? 'יום' : 'ימים'} ברצף
+                      {!c.streakDoneToday && ' - כתבו היום כדי לשמור עליו'}
+                    </div>
+                  )}
                 </div>
                 <span className="btn btn-secondary btn-sm">פתיחת שיחה</span>
               </Link>

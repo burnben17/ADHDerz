@@ -5,8 +5,17 @@ const UserStats = require("../models/userStats");
 const POINTS_PER_COMPLETED_SESSION = 10;
 const POINTS_PER_COMPLETED_GOAL = 15;
 
+// התאריך לפי שעון ישראל (לא UTC), כדי שהיום יתחלף בחצות ולא ב-02:00
 function todayStr(date = new Date()) {
-  return date.toISOString().slice(0, 10); // "YYYY-MM-DD"
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // YYYY-MM-DD
+}
+
+// הרצף השמור תקף רק אם הייתה פעילות היום או אתמול
+function activeStreak(stats) {
+  if (!stats) return 0;
+  const today = todayStr();
+  const alive = stats.lastActiveDate === today || isYesterday(stats.lastActiveDate, today);
+  return alive ? stats.currentStreak : 0;
 }
 
 function isYesterday(lastDateStr, today) {
@@ -58,6 +67,7 @@ async function awardPoints(userId, { points = 0, minutes = 0, sessionCompleted =
 module.exports = {
   awardPoints,
   todayStr,
+  activeStreak,
   POINTS_PER_COMPLETED_SESSION,
   POINTS_PER_COMPLETED_GOAL,
 };
